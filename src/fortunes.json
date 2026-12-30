@@ -1,0 +1,8 @@
+[
+  { "rank": "大吉", "fromSeconds": 0 },
+  { "rank": "中吉", "fromSeconds": 10 },
+  { "rank": "吉",   "fromSeconds": 20 },
+  { "rank": "小吉", "fromSeconds": 30 },
+  { "rank": "凶",   "fromSeconds": 45 },
+  { "rank": "大凶", "fromSeconds": 60 }
+]

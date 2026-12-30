@@ -1,0 +1,97 @@
+@font-face {
+  font-family: Syuku;
+  font-display: swap;
+  src: url('@fontsource/yuji-syuku/files/yuji-syuku-japanese-400-normal-1.woff2') format('woff2');
+}
+* { box-sizing:border-box }
+body { color:#302018; font-family:"Yu Mincho","Hiragino Mincho ProN",serif; user-select:none; -webkit-user-select:none }
+main {
+  width:100%; height:100vh; height:100dvh; position:relative; isolation:isolate;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  display:grid; grid-template-rows:18% minmax(0,1fr) 17%; overflow:hidden;
+}
+/* Keep the lid at the handset's physical top through OS auto-rotation. */
+body { overflow:hidden }
+main[data-turn="180"] { transform:rotate(180deg) }
+main[data-turn="90"],main[data-turn="270"] {
+  position:absolute; left:50%; top:50%; width:100vh; width:100dvh; height:100vw;
+  transform:translate(-50%,-50%) rotate(-90deg);
+}
+main[data-turn="270"] { transform:translate(-50%,-50%) rotate(90deg) }
+.art { position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:radial-gradient(ellipse at 49% 44%,#fffef9,#fcf7ec 74%,#faefd9) }
+.art::before { content:""; position:absolute; inset:0; opacity:.078; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78 .54' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E") }
+.art i { position:absolute; background:#d9a34b; width:6px; height:6px; opacity:.57 }
+.twig,.cloud { position:absolute; width:clamp(120px,22vw,36vh) }
+.a { left:-2.6%; top:-1.5% }
+.b { right:-2.6%; bottom:-1.5%; transform:rotate(180deg) }
+.cloud { opacity:.52; width:clamp(97px,19vw,31vh) }
+.c { left:0; bottom:13% }
+.d { right:0; top:13%; transform:scaleX(-1) }
+header,footer { display:flex; position:relative; justify-content:center; align-items:center }
+header { padding-top:3vh; flex-direction:column }
+.heading { position:relative; display:flex; align-items:center; gap:.6em }
+.heading .mode-caption { position:absolute; top:100%; inset-inline:0; text-align:center }
+.mode-caption {
+  color:#962315;
+  font:700 clamp(14px,1.95dvh,18px)/1.4 "Yu Mincho","Hiragino Mincho ProN",serif;
+  letter-spacing:.09em;
+  margin-top:clamp(3px,.8dvh,8px);
+}
+h1 { margin:0; font:400 min(7.1vh,11.7vw,78px)/1.2 Syuku,serif; letter-spacing:.065em }
+header span {
+  font-size:min(1.54vh,2.8vw,16px); line-height:1.22; padding:.23em .1em; color:#b62b1c;
+  font-weight:900; writing-mode:vertical-rl; border:2px solid; border-radius:.25em; transform:rotate(4deg);
+  -webkit-text-stroke:.55px;
+}
+canvas { width:100%; height:100%; display:block; touch-action:none; -webkit-tap-highlight-color:transparent }
+canvas.play { cursor:grab }
+canvas.play:active { cursor:grabbing }
+footer { flex-direction:column; justify-content:flex-start; padding-top:2vh }
+footer.selectable { padding-top:clamp(0px,10dvh - 70px,1.5dvh); gap:min(1dvh,10px) }
+.mode-choice { display:flex; align-items:center; font-size:clamp(15px,1.9dvh,18px); font-weight:700 }
+.mode-choice::before { content:""; order:1; height:1em; width:1px; background:#c7aa82 }
+.mode-choice label { position:relative; display:grid; place-items:center; width:5.6em; min-height:44px; color:#725c47 }
+.mode-choice label:last-child { order:2 }
+.mode-choice input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.mode-choice span { padding:.18em .2em; letter-spacing:.1em; text-indent:.1em; border-bottom:2px solid transparent }
+.mode-choice :checked + span { color:#ab2517; border-color:currentColor }
+.mode-choice :focus-visible + span { outline:2px solid currentColor; outline-offset:3px }
+button {
+  position:relative; color:#fffaf1; font:700 clamp(17px,2.45vh,25px)/1.1 "Yu Mincho","Hiragino Mincho ProN",serif;
+  letter-spacing:.15em; text-indent:.15em; background:#ba3020; padding:.89em 0;
+  width:min(64vw,13em); border:none; border-radius:3px; box-shadow:0 3px #852012; cursor:pointer;
+  transition:transform .15s, background-color .15s;
+}
+button::before { content:""; position:absolute; inset:4px; border:1px solid #f4cc8c }
+button:hover { background:#d23520 }
+button:active { transform:translateY(3px); box-shadow:none }
+button:disabled { opacity:.63 }
+p { font-size:clamp(14px,2.1vh,19px); margin:.5em auto; letter-spacing:.1em; font-weight:700 }
+canvas.play+footer p { animation:hide 1s 4s both }
+@keyframes hide { to { opacity:0 } }
+@media(max-aspect-ratio: 3/4) {
+  .twig {width:29vw}
+  .a { top:-.6%;left:-4% }
+  .b { bottom:-.6%;right:-4% }
+  .d {top:17%}
+  .c {bottom:17%}
+}
+@media(max-height:540px) {
+  header {padding-top:0}
+  footer {padding-top:0}
+  button {font-size:15px}
+  .twig {width:24vh}
+  .cloud {width:22vh}
+}
+@media(max-height:680px) {
+  footer.selectable { gap:3px }
+  footer.selectable button { padding-block:.7em; min-height:44px }
+}
+@media(max-height:550px) {
+  footer.selectable { flex-direction:row; justify-content:center; gap:12px }
+  footer.selectable button { width:min(48vw,13em) }
+  .mode-choice label { width:min(21vw,5.6em) }
+  header .mode-caption { margin-top:0; font-size:12px }
+}

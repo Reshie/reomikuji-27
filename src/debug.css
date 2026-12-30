@@ -1,0 +1,10 @@
+.debug-clear {
+  position:absolute;
+  z-index:1;
+  right:12px;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  width:auto;
+  min-height:44px;
+  font-size:14px;
+  padding:0 16px;
+}
