@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import type {game} from './game.ts'
+import { isIPad, requestSensorAccess } from './sensorAccess.ts'
 import mobileQR from './mobile-qr.svg'
 import './style.css'
 import {scoreFortune, type Fortune} from './fortune.ts'
@@ -10,9 +11,7 @@ const debug = import.meta.env.DEV && new URLSearchParams(location.search).get('d
 if (debug) void import('./debug.css')
 const unlockKey = 'reomikuji-2027:hard-unlocked'
 const guideKey = 'reomikuji-2027:guide-seen'
-// iPadOS can use the desktop Safari user agent.
-const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-  (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1)
+const appleMobile = isIPad() || /iPhone|iPod/i.test(navigator.userAgent)
 const mobile = appleMobile || /Android|Mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && !/Windows|CrOS/i.test(navigator.userAgent))
 
@@ -106,7 +105,8 @@ function Guide(){
 
 function App(){
   const [guide,setGuide] = useState(()=>!debug && !savedFlag(guideKey))
-  function dismissGuide(){
+  async function dismissGuide(){
+    await requestSensorAccess()
     try { localStorage.setItem(guideKey,'1') } catch { /* Session only */ }
     setGuide(false)
   }

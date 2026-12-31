@@ -42,4 +42,40 @@ test('starting a draw keeps the current screen upright and only compensates subs
     assert.equal(page.dataset.turn,undefined)
     input.stop()
   }
+
+  const pose = (beta,gamma)=>browser.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta,gamma}))
+  // Desktop Safari UA on an iPad locked in portrait. Simulate both signs of
+  // the discrepancy, including a flat sample before the first usable reading.
+  Object.assign(navigator,{platform:'MacIntel',userAgent:'Mozilla/5.0 (Macintosh)'})
+  for (const angle of [90,270,0]) {
+    orientation.angle=angle
+    await input.start()
+    pose(0,0)
+    pose(70,0)
+    assert.ok(input.read().y < -.9)
+    assert.ok(Math.abs(input.read().x)<.001)
+    pose(60,30)
+    assert.ok(input.read().x > .2 && input.read().z < -.4)
+    pose(0,-89)
+    assert.ok(input.read().x < -.99)
+    pose(-90,0)
+    assert.ok(input.read().y > .99)
+    browser.dispatchEvent(Object.assign(new Event('devicemotion'),{acceleration:{x:9,y:0,z:0}}))
+    assert.ok(input.shake(performance.now()).x < -.8)
+    assert.equal(page.dataset.turn,undefined)
+    input.stop()
+  }
+  // Other iPads expose the quarter turn on the sensor side instead.
+  Object.assign(navigator,{platform:'iPad',userAgent:'iPad'})
+  for (const sign of [1,-1]) {
+    orientation.angle=0
+    await input.start()
+    pose(0,sign*80)
+    assert.ok(input.read().y < -.98)
+    pose(-sign*20,sign*80)
+    assert.ok(input.read().x > .3)
+    pose(0,-sign*80)
+    assert.ok(input.read().y > .98)
+    input.stop()
+  }
 })

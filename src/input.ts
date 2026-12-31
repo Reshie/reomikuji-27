@@ -1,13 +1,6 @@
 import type { Point } from './physics.ts'
 import { motionSensor } from './motion.ts'
-
-type Sensor = { requestPermission?: () => Promise<string> }
-async function permission(sensor: Sensor | undefined) {
-  if (!sensor) return false
-  try {
-    return !sensor.requestPermission || await sensor.requestPermission() === 'granted'
-  } catch { return false }
-}
+import { isIPad, requestSensorAccess } from './sensorAccess.ts'
 
 // Gravity in the handset's physical axes.
 export function tilt(beta: number, gamma: number): Point {
@@ -42,6 +35,8 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
   let timeout=0
   let direction: Point = {x:0,y:-1,z:0}
   let startAngle = 0
+  let sensorAngle = 0
+  let checkAxes = false
   function alignScreen() {
     if (!received) return
     // Cancel only OS rotations that happened after pressing Start.
@@ -59,6 +54,15 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
       hint('スマホを逆さにして棒を出そう')
     }
     direction=tilt(e.beta,e.gamma)
+    // Some iPads report screen and motion axes a quarter turn apart.
+    // Use the first non-flat pose only. Never reorient during a flip.
+    if (checkAxes && Math.hypot(direction.x,direction.y) >= .35) {
+      checkAxes=false
+      const {x,y}=inStartAxes(direction,startAngle)
+      if (Math.abs(x) > Math.abs(y)*1.5) {
+        sensorAngle=(startAngle + (x>0 ? 270 : 90)) % 360
+      }
+    }
   }
   function acceleration(e: DeviceMotionEvent) {
     if (active && received && !document.hidden) motion.sample(e,direction,performance.now())
@@ -69,6 +73,8 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
   }
   async function start() {
     startAngle = screenAngle()
+    sensorAngle = startAngle
+    checkAxes = isIPad()
     active=true
     received=false
     flipped=false
@@ -79,11 +85,7 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
       fallback()
       return
     }
-    // Both requests must begin within the start button gesture.
-    const [orientationOK,motionOK] = await Promise.all([
-      permission(window.DeviceOrientationEvent as Sensor),
-      permission(window.DeviceMotionEvent as Sensor)
-    ])
+    const [orientationOK,motionOK] = await requestSensorAccess()
     if (!active) return
     if (!orientationOK) return fallback()
     window.addEventListener('deviceorientation',orientation)
@@ -141,8 +143,8 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
     delete page.dataset.turn
   }
   return { start, stop,
-    read:()=>received ? inStartAxes(direction,startAngle) : direction,
-    shake:(now:number)=>inStartAxes(motion.read(now),startAngle),
+    read:()=>received ? inStartAxes(direction,sensorAngle) : direction,
+    shake:(now:number)=>inStartAxes(motion.read(now),sensorAngle),
     dispose(){
       stop()
       canvas.removeEventListener('pointerdown',press)
