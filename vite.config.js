@@ -20,7 +20,7 @@ function packRapier() {
     transformIndexHtml(_, {bundle}) {
       // Start both compressed downloads while the browser parses the modules.
       return Object.keys(bundle).filter(name => name.endsWith('.bin')).map(name => ({
-        tag:'link', attrs:{rel:'preload', as:'fetch', crossorigin:'anonymous', href:'./'+name},
+          tag:'link', attrs:{rel:'preload', as:'fetch', media:'(pointer: coarse)', crossorigin:'anonymous', href:'./'+name},
       }))
     },
   }

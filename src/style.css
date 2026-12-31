@@ -46,6 +46,22 @@ header span {
   -webkit-text-stroke:.55px;
 }
 canvas { width:100%; height:100%; display:block; touch-action:none; -webkit-tap-highlight-color:transparent }
+canvas[hidden] { display:none }
+.guide {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:clamp(16px,5dvh,48px); text-align:center; line-height:1.9;
+}
+.guide p { margin:0; font-size:clamp(14px,min(4.5vw,2.35dvh),22px); letter-spacing:.035em }
+.guide strong { color:#ab2517 }
+.guide svg {
+  display:block; width:clamp(32px,6dvh,60px); margin:0 auto .65em;
+  fill:none; stroke:#ab2517; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.guide img { width:min(32dvh,58vw,259px); aspect-ratio:1 }
+@media(max-height:540px) and (orientation:landscape) {
+  .guide:has(p + p) { flex-direction:row; gap:5vw }
+  .guide p { font-size:min(2.7vw,15px) }
+}
 canvas.play { cursor:grab }
 canvas.play:active { cursor:grabbing }
 footer { flex-direction:column; justify-content:flex-start; padding-top:2vh }

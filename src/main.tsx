@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {game} from './game.ts'
+import type {game} from './game.ts'
+import mobileQR from './mobile-qr.svg'
 import './style.css'
 import {scoreFortune, type Fortune} from './fortune.ts'
 import {Result} from './Result.tsx'
@@ -8,9 +9,15 @@ import {Result} from './Result.tsx'
 const debug = import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === '1'
 if (debug) void import('./debug.css')
 const unlockKey = 'reomikuji-2027:hard-unlocked'
+const guideKey = 'reomikuji-2027:guide-seen'
+// iPadOS can use the desktop Safari user agent.
+const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1)
+const mobile = appleMobile || /Android|Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches && !/Windows|CrOS/i.test(navigator.userAgent))
 
-function hasUnlockedHard() {
-  try { return localStorage.getItem(unlockKey) === '1' }
+function savedFlag(key:string) {
+  try { return localStorage.getItem(key) === '1' }
   catch { return false }
 }
 
@@ -56,7 +63,53 @@ function Backdrop() {
   </div>
 }
 
+function Title({hard=false}) {
+  return <div className="heading">
+    <h1>れおみくじ</h1><span>二〇二七</span>
+    {hard && <div className="mode-caption">(ハードモード)</div>}
+  </div>
+}
+
+function Desktop(){
+  return <main>
+    <Backdrop/>
+    <header><Title/></header>
+    <section className="guide">
+      <img src={mobileQR} alt="スマホ用QRコード" />
+      <p>スマホでアクセスしてください</p>
+    </section>
+  </main>
+}
+
+function Guide(){
+  return <section className="guide" aria-label="はじめに">
+    <p>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M39 13a18 18 0 1 0 2 18M39 5v9h-9"/>
+        <rect x="17" y="22" width="14" height="11" rx="2"/>
+        <path d="M20 22v-4a4 4 0 0 1 8 0v4"/>
+      </svg>
+      画面の自動回転を<br/><strong>オフ</strong>にしてください
+    </p>
+    {appleMobile && <p>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <g transform="rotate(16 24 24)">
+          <rect x="14" y="6" width="20" height="36" rx="4"/>
+          <path d="M21 37h6"/>
+        </g>
+        <path d="M6 24a18 18 0 0 1 7-14M42 24a18 18 0 0 1-7 14"/>
+      </svg>
+      端末の動きと向きへのアクセスを<br/>求められたら<strong>「許可」</strong>を選んでください
+    </p>}
+  </section>
+}
+
 function App(){
+  const [guide,setGuide] = useState(()=>!debug && !savedFlag(guideKey))
+  function dismissGuide(){
+    try { localStorage.setItem(guideKey,'1') } catch { /* Session only */ }
+    setGuide(false)
+  }
   const canvas = useRef<HTMLCanvasElement>(null)
   const app = useRef<Awaited<ReturnType<typeof game>>>(null)
   const [state,setState] = useState<'load'|'start'|'play'|'error'|Fortune>('load')
@@ -64,7 +117,7 @@ function App(){
   const [message,hint]=useState('')
   const [playing,setPlaying]=useState(false)
   const [hardAccess,setHardAccess]=useState<'locked'|'new'|'unlocked'>(()=>
-    hasUnlockedHard() ? 'unlocked' : 'locked')
+    savedFlag(unlockKey) ? 'unlocked' : 'locked')
   const unlocked=hardAccess!=='locked'
   const [hard,setHard]=useState(false)
   useEffect(()=>{
@@ -72,14 +125,16 @@ function App(){
     function finish(clearMs:number, hardMode:boolean) {
       const fortune=scoreFortune(clearMs, hardMode)
       if (!hardMode && fortune.rank==='大吉') {
-        const saved=hasUnlockedHard()
+        const saved=savedFlag(unlockKey)
         setHardAccess(previous=>previous==='locked' && !saved ? 'new' : 'unlocked')
         try { localStorage.setItem(unlockKey,'1') }
         catch { /* Keep the mode available for this page if storage is blocked. */ }
       }
       setState(fortune)
     }
-    game(canvas.current!,hint,finish,debug ? setPlaying : undefined).then(instance=>{
+    import('./game.ts').then(async ({game})=>{
+      if(closed) return
+      const instance = await game(canvas.current!,hint,finish,debug ? setPlaying : undefined)
       if(closed) return instance.dispose()
       app.current=instance
       setState('start')
@@ -108,13 +163,13 @@ function App(){
     <main inert={result} aria-hidden={result}>
       <Backdrop/>
       <header>
-        {state==='start' && <div className="heading">
-          <h1>れおみくじ</h1><span>二〇二七</span>
-          {hard && <div className="mode-caption">(ハードモード)</div>}
-        </div>}
+        {(guide || state==='start') && <Title hard={hard}/>}
       </header>
-      <canvas ref={canvas} className={result?'done':state} aria-label={hard?'中が見えないおみくじ箱':'半透明のおみくじ箱と一本の棒'}/>
-      {!result && <footer aria-live="polite" className={unlocked && state==='start'?'selectable':undefined}>
+      <canvas ref={canvas} hidden={guide} className={result?'done':state} aria-label={hard?'中が見えないおみくじ箱':'半透明のおみくじ箱と一本の棒'}/>
+      {guide ? <>
+        <Guide/>
+        <footer><button onClick={dismissGuide}>確認しました</button></footer>
+      </> : !result && <footer aria-live="polite" className={unlocked && state==='start'?'selectable':undefined}>
         {state==='play' ? <p key={message}>{message}</p> :
           <>
             {state==='error' && <p>3Dの表示ができませんでした</p>}
@@ -132,4 +187,4 @@ function App(){
     {result && <Result fortune={state} justUnlocked={hardAccess==='new'} retry={retry}/>}
   </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(mobile || debug ? <App/> : <Desktop/>)

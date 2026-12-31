@@ -9,11 +9,26 @@ async function permission(sensor: Sensor | undefined) {
   } catch { return false }
 }
 
-// Gravity in the handset's physical axes. The browser may rotate its viewport
-// during a flip. Compensate in the layout only, never re-zero gravity.
+// Gravity in the handset's physical axes.
 export function tilt(beta: number, gamma: number): Point {
   const b = beta * Math.PI / 180, c = gamma * Math.PI / 180
   return { x: Math.cos(b)*Math.sin(c), y: -Math.sin(b), z: -Math.cos(b)*Math.cos(c) }
+}
+
+function screenAngle() {
+  const angle = screen.orientation?.angle ?? window.orientation ?? 0
+  return (angle + 360) % 360
+}
+
+// Keep both gravity and shake in the axes of the screen at the start of the draw.
+function inStartAxes(point:Point, angle:number): Point {
+  const {x,y,z} = point
+  switch (angle) {
+    case 90: return { x:-y, y:x, z }
+    case 180: return { x:-x, y:-y, z }
+    case 270: return { x:y, y:-x, z }
+    default: return point
+  }
 }
 
 export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void, onReady:()=>void) {
@@ -26,10 +41,13 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
   let flipped=false
   let timeout=0
   let direction: Point = {x:0,y:-1,z:0}
+  let startAngle = 0
   function alignScreen() {
     if (!received) return
-    const angle = screen.orientation?.angle ?? (window as Window & {orientation?:number}).orientation ?? 0
-    page.dataset.turn = String((angle+360)%360)
+    // Cancel only OS rotations that happened after pressing Start.
+    const turn = (screenAngle() - startAngle + 360) % 360
+    if (turn) page.dataset.turn = String(turn)
+    else delete page.dataset.turn
   }
   function orientation(e: DeviceOrientationEvent) {
     if(!active || e.beta===null || e.gamma===null || !Number.isFinite(e.beta+e.gamma)) return
@@ -50,6 +68,7 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
     hint('上にドラッグして逆さにする')
   }
   async function start() {
+    startAngle = screenAngle()
     active=true
     received=false
     flipped=false
@@ -121,10 +140,14 @@ export function controls(canvas: HTMLCanvasElement, hint: (message:string)=>void
     window.removeEventListener('orientationchange',alignScreen)
     delete page.dataset.turn
   }
-  return { start, stop, read:()=>direction, shake:motion.read, dispose(){
-    stop()
-    canvas.removeEventListener('pointerdown',press)
-    canvas.removeEventListener('pointermove',drag)
-    canvas.removeEventListener('lostpointercapture',release)
-  }}
+  return { start, stop,
+    read:()=>received ? inStartAxes(direction,startAngle) : direction,
+    shake:(now:number)=>inStartAxes(motion.read(now),startAngle),
+    dispose(){
+      stop()
+      canvas.removeEventListener('pointerdown',press)
+      canvas.removeEventListener('pointermove',drag)
+      canvas.removeEventListener('lostpointercapture',release)
+    }
+  }
 }
