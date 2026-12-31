@@ -27,7 +27,7 @@ function packRapier() {
 }
 
 export default defineConfig(({mode}) => ({
-  base: './',
+  base: '/reomikuji-27/',
   build: {
     rollupOptions: {
       output: {
